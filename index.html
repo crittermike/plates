@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Plate Math · Garage Gym Loader</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='22' width='60' height='20' rx='3' fill='%23e5e7eb'/%3E%3Crect x='10' y='10' width='10' height='44' fill='%232563eb'/%3E%3Crect x='44' y='10' width='10' height='44' fill='%232563eb'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#14181d; --panel2:#1b2026; --line:#262d36;
+    --ink:#f3f4f6; --mute:#9aa3ad; --acc:#facc15; --acc2:#f59e0b;
+    --good:#22c55e; --bad:#ef4444; --bar:#cbd5e1;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none}
+  a{color:var(--acc)}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 80px;padding-top:calc(env(safe-area-inset-top,0)+18px)}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  header h1{margin:0;font-size:18px;letter-spacing:.5px;text-transform:uppercase}
+  header h1 .dot{color:var(--acc)}
+  .unit-toggle{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .unit-toggle button{background:transparent;color:var(--mute);border:0;padding:6px 14px;font-weight:600;font-size:13px;cursor:pointer}
+  .unit-toggle button.on{background:var(--acc);color:#111}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+  .row{display:flex;gap:10px;align-items:center}
+  .row.wrap-row{flex-wrap:wrap}
+  label{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:6px}
+  input[type=number],select{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:600 16px/1 system-ui;outline:none}
+  input[type=number]:focus,select:focus{border-color:var(--acc)}
+  .target-input{font-size:34px !important;padding:18px 16px !important;text-align:center;letter-spacing:1px}
+  .stepper{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+  .stepper button{flex:1;min-width:60px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-weight:600;font-size:14px;cursor:pointer}
+  .stepper button:active{transform:scale(.97)}
+  .stepper button.plus{color:var(--good)}
+  .stepper button.minus{color:var(--bad)}
+
+  .preset-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .preset-row button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .preset-row button:hover{border-color:var(--acc)}
+
+  /* Barbell visualization */
+  .bar-wrap{padding:10px 0 4px}
+  .bar-svg{width:100%;height:160px;display:block}
+  .perside{display:flex;justify-content:space-around;align-items:center;margin-top:10px;gap:14px;flex-wrap:wrap}
+  .perside .col{flex:1;min-width:130px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .perside .lbl{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
+  .perside .val{font-size:18px;font-weight:700;margin-top:2px}
+  .plate-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+  .plate-chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+  .plate-chip .sw{display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid rgba(255,255,255,.3)}
+
+  .warn{margin-top:10px;color:var(--bad);font-weight:600;font-size:13px;text-align:center}
+  .ok{margin-top:10px;color:var(--good);font-weight:600;font-size:13px;text-align:center}
+
+  /* Warmup sets */
+  .warmup{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .warmup .set{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .warmup .set .pct{color:var(--mute);font-size:13px;font-weight:600;width:60px}
+  .warmup .set .wt{font-size:18px;font-weight:700}
+  .warmup .set .reps{color:var(--mute);font-size:13px}
+  .warmup .set .load{font-size:11px;color:var(--mute);text-align:right;max-width:55%}
+
+  details{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:14px}
+  details summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:'＋';color:var(--mute);font-size:18px}
+  details[open] summary::after{content:'−'}
+  details .body{padding:0 16px 16px}
+
+  .inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}
+  .inv-item{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;align-items:center;gap:8px}
+  .inv-item .swatch{width:18px;height:18px;border-radius:3px;border:1px solid rgba(255,255,255,.2);flex-shrink:0}
+  .inv-item .nm{font-weight:700;font-size:13px;flex:1}
+  .inv-item input{width:42px;padding:4px 6px;text-align:center;font:700 13px/1 system-ui}
+
+  .one-rm-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .one-rm-row{display:grid;grid-template-columns:1fr 100px 80px;gap:8px;align-items:center}
+  .one-rm-row .nm{font-weight:600}
+  .one-rm-row input{padding:8px 10px;font-size:14px;text-align:center}
+  .one-rm-row button{background:var(--acc);color:#111;border:0;border-radius:10px;padding:8px;font-weight:700;cursor:pointer}
+
+  footer{text-align:center;color:var(--mute);font-size:12px;margin-top:24px}
+  .kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏋️ Plate Math<span class="dot">.</span></h1>
+    <div class="unit-toggle" id="unitToggle">
+      <button data-u="lb" class="on">lb</button>
+      <button data-u="kg">kg</button>
+    </div>
+  </header>
+
+  <!-- Target weight -->
+  <div class="card">
+    <label for="target">Total weight on the bar</label>
+    <input id="target" class="target-input" type="number" inputmode="decimal" step="5" value="225">
+    <div class="stepper">
+      <button class="minus" data-step="-45">−45</button>
+      <button class="minus" data-step="-10">−10</button>
+      <button class="minus" data-step="-5">−5</button>
+      <button class="plus" data-step="5">+5</button>
+      <button class="plus" data-step="10">+10</button>
+      <button class="plus" data-step="45">+45</button>
+    </div>
+    <div class="preset-row" id="presets"></div>
+  </div>
+
+  <!-- Bar visualization -->
+  <div class="card bar-wrap">
+    <svg class="bar-svg" id="barSvg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" aria-label="Barbell visualization"></svg>
+    <div class="perside">
+      <div class="col">
+        <div class="lbl">Bar</div>
+        <div class="val" id="barWeight">45 lb</div>
+      </div>
+      <div class="col">
+        <div class="lbl">Per side</div>
+        <div class="val" id="perSide">90 lb</div>
+        <div class="plate-list" id="plateList"></div>
+      </div>
+      <div class="col">
+        <div class="lbl">Loaded</div>
+        <div class="val" id="loaded">225 lb</div>
+      </div>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <!-- Warm-up sets -->
+  <div class="card">
+    <label>Warm-up to working weight</label>
+    <div class="warmup" id="warmup"></div>
+  </div>
+
+  <!-- 1RM presets -->
+  <details>
+    <summary>Saved lifts &amp; % calculator</summary>
+    <div class="body">
+      <div class="one-rm-list" id="oneRmList"></div>
+      <div style="margin-top:10px;color:var(--mute);font-size:12px">
+        Tap a lift to load 80% of your 1RM. Edit the number to update your 1RM. Saved locally on this device.
+      </div>
+    </div>
+  </details>
+
+  <!-- Inventory editor -->
+  <details>
+    <summary>Plate inventory &amp; bar</summary>
+    <div class="body">
+      <label style="margin-top:4px">Bar weight</label>
+      <select id="barSelect"></select>
+
+      <label style="margin-top:14px">Plates available <span style="color:var(--mute);text-transform:none;letter-spacing:0">(per side)</span></label>
+      <div class="inv-grid" id="invGrid"></div>
+
+      <div style="margin-top:10px;color:var(--mute);font-size:12px">
+        Per-side counts. Eg "4" means you own 8 of that plate total. The loader uses the largest plates first.
+      </div>
+    </div>
+  </details>
+
+  <footer>
+    Built for Mike's garage gym · <span id="todayStamp"></span><br>
+    Tip: Bookmark this page · works offline after first load.
+  </footer>
+</div>
+
+<script>
+/* ---------- units & inventory ---------- */
+const LB_PER_KG = 2.20462262;
+
+// Default inventory (per side)
+const DEFAULT = {
+  unit: 'lb',
+  bar: { lb: 45, kg: 20 },
+  plates: {
+    lb: [
+      { w: 45, count: 4, color: '#1d4ed8' },
+      { w: 35, count: 0, color: '#facc15' },
+      { w: 25, count: 2, color: '#15803d' },
+      { w: 10, count: 4, color: '#e5e7eb' },
+      { w: 5,  count: 2, color: '#dc2626' },
+      { w: 2.5,count: 2, color: '#9ca3af' }
+    ],
+    kg: [
+      { w: 25, count: 2, color: '#dc2626' },
+      { w: 20, count: 4, color: '#1d4ed8' },
+      { w: 15, count: 2, color: '#facc15' },
+      { w: 10, count: 4, color: '#15803d' },
+      { w: 5,  count: 2, color: '#e5e7eb' },
+      { w: 2.5,count: 2, color: '#111827' },
+      { w: 1.25,count: 2, color: '#9ca3af' }
+    ]
+  },
+  oneRm: {
+    'Squat': 315,
+    'Bench': 225,
+    'Deadlift': 405,
+    'OHP': 135
+  }
+};
+
+const PRESETS = {
+  lb: [45, 95, 135, 185, 225, 275, 315, 365, 405],
+  kg: [20, 40, 60, 80, 100, 120, 140, 160, 180]
+};
+
+/* ---------- state ---------- */
+const STORE_KEY = 'plate-math-state-v2';
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      // soft merge
+      return Object.assign({}, DEFAULT, s, {
+        bar: Object.assign({}, DEFAULT.bar, s.bar||{}),
+        plates: Object.assign({}, DEFAULT.plates, s.plates||{}),
+        oneRm: Object.assign({}, DEFAULT.oneRm, s.oneRm||{})
+      });
+    }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT));
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+/* ---------- core math ---------- */
+function loadPlates(target, barWeight, plates){
+  const perSide = (target - barWeight) / 2;
+  if(perSide < 0) return { ok:false, used:[], leftover: target, perSide:0, reason:'Target below bar weight' };
+  if(perSide === 0) return { ok:true, used:[], leftover:0, perSide:0 };
+  const sorted = [...plates].sort((a,b)=>b.w - a.w);
+  let remaining = perSide;
+  const used = [];
+  for(const p of sorted){
+    if(p.count <= 0) continue;
+    let n = Math.floor(remaining / p.w + 1e-9);
+    if(n > p.count) n = p.count;
+    if(n > 0){
+      used.push({ w:p.w, count:n, color:p.color });
+      remaining = +(remaining - n*p.w).toFixed(4);
+    }
+    if(remaining < 0.01) break;
+  }
+  const ok = remaining < 0.01;
+  return { ok, used, leftover: +remaining.toFixed(2), perSide };
+}
+
+function totalLoaded(used, barWeight){
+  return barWeight + used.reduce((s,p)=>s+p.w*p.count,0)*2;
+}
+
+/* ---------- rendering ---------- */
+const $ = (id)=>document.getElementById(id);
+const fmt = (n)=> Number.isInteger(n) ? String(n) : n.toFixed(n*10%10===0?1:2).replace(/\.?0+$/,'');
+
+function renderUnitToggle(){
+  document.querySelectorAll('#unitToggle button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.u===state.unit);
+  });
+}
+
+function renderPresets(){
+  const row = $('presets');
+  row.innerHTML = '';
+  for(const w of PRESETS[state.unit]){
+    const b = document.createElement('button');
+    b.textContent = w + ' ' + state.unit;
+    b.onclick = ()=>{ $('target').value = w; recompute(); };
+    row.appendChild(b);
+  }
+}
+
+function renderBarOptions(){
+  const sel = $('barSelect');
+  sel.innerHTML = '';
+  const opts = state.unit==='lb'
+    ? [ {v:45,t:'45 lb (Olympic)'}, {v:35,t:'35 lb (women\'s)'}, {v:15,t:'15 lb (training bar)'}, {v:25,t:'25 lb (technique)'}, {v:55,t:'55 lb (safety squat)'}, {v:0,t:'No bar (just plates)'} ]
+    : [ {v:20,t:'20 kg (Olympic)'}, {v:15,t:'15 kg (women\'s)'}, {v:10,t:'10 kg (training bar)'}, {v:7,t:'7 kg (technique)'}, {v:25,t:'25 kg (safety squat)'}, {v:0,t:'No bar (just plates)'} ];
+  for(const o of opts){
+    const op = document.createElement('option');
+    op.value = o.v; op.textContent = o.t;
+    if(o.v===state.bar[state.unit]) op.selected = true;
+    sel.appendChild(op);
+  }
+  sel.onchange = ()=>{ state.bar[state.unit] = +sel.value; save(); recompute(); };
+}
+
+function renderInventory(){
+  const grid = $('invGrid');
+  grid.innerHTML = '';
+  const list = state.plates[state.unit];
+  for(let i=0;i<list.length;i++){
+    const p = list[i];
+    const cell = document.createElement('div');
+    cell.className = 'inv-item';
+    cell.innerHTML = `
+      <span class="swatch" style="background:${p.color}"></span>
+      <span class="nm">${fmt(p.w)} ${state.unit}</span>
+      <input type="number" min="0" step="1" value="${p.count}" aria-label="count">
+    `;
+    cell.querySelector('input').oninput = (e)=>{
+      list[i].count = Math.max(0, parseInt(e.target.value||'0',10));
+      save(); recompute();
+    };
+    grid.appendChild(cell);
+  }
+}
+
+function renderOneRm(){
+  const list = $('oneRmList');
+  list.innerHTML = '';
+  const lifts = Object.keys(state.oneRm);
+  for(const name of lifts){
+    const row = document.createElement('div');
+    row.className = 'one-rm-row';
+    row.innerHTML = `
+      <div class="nm">${name}</div>
+      <input type="number" value="${state.oneRm[name]}" step="5" aria-label="${name} 1RM">
+      <button>Load 80%</button>
+    `;
+    row.querySelector('input').oninput = (e)=>{
+      state.oneRm[name] = parseFloat(e.target.value||'0');
+      save();
+    };
+    row.querySelector('button').onclick = ()=>{
+      const w = roundTo(state.oneRm[name] * 0.8, state.unit==='lb'?5:2.5);
+      $('target').value = w;
+      recompute();
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+    list.appendChild(row);
+  }
+}
+
+function roundTo(v, step){ return Math.round(v/step)*step; }
+
+function renderBar(used){
+  const svg = $('barSvg');
+  const W = 800, H = 200;
+  const cx = W/2, cy = H/2;
+
+  // dimensions
+  const barLen = 720, barH = 14;
+  const sleeveLen = 160, sleeveH = 26;
+  const collarW = 14, collarH = 36;
+
+  let html = '';
+  // shaft
+  html += `<rect x="${cx-barLen/2}" y="${cy-barH/2}" width="${barLen}" height="${barH}" fill="url(#barGrad)" rx="2"/>`;
+  // sleeves
+  html += `<rect x="${cx-barLen/2}" y="${cy-sleeveH/2}" width="${sleeveLen}" height="${sleeveH}" fill="#94a3b8" rx="3"/>`;
+  html += `<rect x="${cx+barLen/2-sleeveLen}" y="${cy-sleeveH/2}" width="${sleeveLen}" height="${sleeveH}" fill="#94a3b8" rx="3"/>`;
+  // collar (inside) markers
+  const collarLeftX = cx - barLen/2 + sleeveLen - collarW;
+  const collarRightX = cx + barLen/2 - sleeveLen;
+
+  // place plates outward from collar on both sides
+  const flat = [];
+  for(const p of used){ for(let i=0;i<p.count;i++) flat.push(p); }
+
+  // plate dimensions scaled by weight
+  const maxW = Math.max(45, ...state.plates[state.unit].map(p=>p.w));
+  const plateThicknessFor = (w)=> Math.min(20, Math.max(7, 7 + 13*(w/maxW)));
+  const plateHeightFor = (w)=> Math.min(160, Math.max(40, 40 + 120*(Math.cbrt(w)/Math.cbrt(maxW))));
+
+  // left
+  let lx = collarLeftX;
+  for(const p of flat){
+    const t = plateThicknessFor(p.w);
+    const h = plateHeightFor(p.w);
+    lx -= (t + 2);
+    html += `<rect x="${lx}" y="${cy-h/2}" width="${t}" height="${h}" fill="${p.color}" stroke="rgba(0,0,0,.4)" stroke-width="1" rx="2"/>`;
+    html += `<text x="${lx + t/2}" y="${cy+4}" font-size="10" font-weight="700" text-anchor="middle" fill="${textColor(p.color)}">${fmt(p.w)}</text>`;
+  }
+
+  // right
+  let rx = collarRightX;
+  for(const p of flat){
+    const t = plateThicknessFor(p.w);
+    const h = plateHeightFor(p.w);
+    html += `<rect x="${rx + 2}" y="${cy-h/2}" width="${t}" height="${h}" fill="${p.color}" stroke="rgba(0,0,0,.4)" stroke-width="1" rx="2"/>`;
+    html += `<text x="${rx + 2 + t/2}" y="${cy+4}" font-size="10" font-weight="700" text-anchor="middle" fill="${textColor(p.color)}">${fmt(p.w)}</text>`;
+    rx += (t + 2);
+  }
+
+  // collars
+  html += `<rect x="${collarLeftX}" y="${cy-collarH/2}" width="${collarW}" height="${collarH}" fill="#475569" rx="2"/>`;
+  html += `<rect x="${collarRightX-collarW}" y="${cy-collarH/2}" width="${collarW}" height="${collarH}" fill="#475569" rx="2"/>`;
+
+  // end caps
+  html += `<rect x="${cx-barLen/2-6}" y="${cy-sleeveH/2-2}" width="6" height="${sleeveH+4}" fill="#64748b" rx="2"/>`;
+  html += `<rect x="${cx+barLen/2}" y="${cy-sleeveH/2-2}" width="6" height="${sleeveH+4}" fill="#64748b" rx="2"/>`;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e2e8f0"/>
+        <stop offset="50%" stop-color="#cbd5e1"/>
+        <stop offset="100%" stop-color="#94a3b8"/>
+      </linearGradient>
+    </defs>
+    ${html}
+  `;
+}
+
+function textColor(hex){
+  // luminance check for label
+  const c = hex.replace('#','');
+  const r = parseInt(c.substr(0,2),16), g = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
+  const lum = (0.299*r + 0.587*g + 0.114*b)/255;
+  return lum > 0.6 ? '#111' : '#fff';
+}
+
+function renderWarmup(target, bar){
+  const wrap = $('warmup');
+  wrap.innerHTML = '';
+  const step = state.unit==='lb' ? 5 : 2.5;
+  const sets = [
+    { pct: 'Bar', w: bar, reps: '2 × 10' },
+    { pct: '40%', w: roundTo(target * 0.4, step), reps: '× 8' },
+    { pct: '60%', w: roundTo(target * 0.6, step), reps: '× 5' },
+    { pct: '75%', w: roundTo(target * 0.75, step), reps: '× 3' },
+    { pct: '90%', w: roundTo(target * 0.9, step), reps: '× 1' },
+    { pct: 'Work', w: target, reps: 'work sets' }
+  ];
+  for(const s of sets){
+    if(s.w < bar) continue;
+    const r = loadPlates(s.w, bar, state.plates[state.unit]);
+    const chips = r.used.map(p=>`<span class="plate-chip"><span class="sw" style="background:${p.color}"></span>${p.count}×${fmt(p.w)}</span>`).join(' ');
+    const div = document.createElement('div');
+    div.className = 'set';
+    div.innerHTML = `
+      <div class="pct">${s.pct}</div>
+      <div style="flex:1;display:flex;flex-direction:column;align-items:flex-start;margin:0 8px;min-width:0">
+        <div class="wt">${fmt(s.w)} <span style="font-size:12px;color:var(--mute);font-weight:500">${state.unit}</span></div>
+        <div class="reps">${s.reps}</div>
+      </div>
+      <div class="load">${r.ok ? chips : '<span style="color:var(--bad)">can\'t load</span>'}</div>
+    `;
+    div.style.cursor = 'pointer';
+    div.onclick = ()=>{ $('target').value = s.w; recompute(); window.scrollTo({top:0,behavior:'smooth'}); };
+    wrap.appendChild(div);
+  }
+}
+
+function recompute(){
+  const target = parseFloat($('target').value || '0');
+  const bar = state.bar[state.unit];
+  const r = loadPlates(target, bar, state.plates[state.unit]);
+  $('barWeight').textContent = `${fmt(bar)} ${state.unit}`;
+  const perSideTotal = r.used.reduce((s,p)=>s+p.w*p.count,0);
+  $('perSide').textContent = `${fmt(perSideTotal)} ${state.unit}`;
+  const tot = totalLoaded(r.used, bar);
+  $('loaded').textContent = `${fmt(tot)} ${state.unit}`;
+
+  // chips
+  const list = $('plateList');
+  list.innerHTML = '';
+  for(const p of r.used){
+    const c = document.createElement('span');
+    c.className = 'plate-chip';
+    c.innerHTML = `<span class="sw" style="background:${p.color}"></span>${p.count}×${fmt(p.w)}`;
+    list.appendChild(c);
+  }
+
+  // status
+  const status = $('status');
+  if(target < bar){
+    status.className = 'warn'; status.textContent = `Target is below bar weight (${fmt(bar)} ${state.unit}).`;
+  } else if(!r.ok){
+    status.className = 'warn'; status.textContent = `Off by ${fmt(r.leftover*2)} ${state.unit} — not enough plates. Closest: ${fmt(tot)} ${state.unit}.`;
+  } else {
+    status.className = 'ok'; status.textContent = `✓ ${fmt(tot)} ${state.unit} on the bar`;
+  }
+
+  renderBar(r.used);
+  renderWarmup(target, bar);
+}
+
+/* ---------- wire up ---------- */
+$('target').addEventListener('input', recompute);
+document.querySelectorAll('.stepper button').forEach(b=>{
+  b.onclick = ()=>{
+    const cur = parseFloat($('target').value||'0');
+    const step = +b.dataset.step;
+    const next = Math.max(0, cur + (state.unit==='kg' ? step/2.20462 : step));
+    $('target').value = roundTo(next, state.unit==='lb'?2.5:1.25);
+    recompute();
+  };
+});
+document.querySelectorAll('#unitToggle button').forEach(b=>{
+  b.onclick = ()=>{
+    if(state.unit===b.dataset.u) return;
+    const oldUnit = state.unit;
+    const newUnit = b.dataset.u;
+    const cur = parseFloat($('target').value||'0');
+    state.unit = newUnit;
+    const step = newUnit==='lb' ? 5 : 2.5;
+    const converted = oldUnit==='lb' ? cur/LB_PER_KG : cur*LB_PER_KG;
+    $('target').value = roundTo(converted, step);
+    save();
+    renderUnitToggle();
+    renderPresets();
+    renderBarOptions();
+    renderInventory();
+    recompute();
+  };
+});
+
+document.getElementById('todayStamp').textContent = new Date().toLocaleDateString();
+
+renderUnitToggle();
+renderPresets();
+renderBarOptions();
+renderInventory();
+renderOneRm();
+recompute();
+
+/* ---------- service worker for offline ---------- */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
